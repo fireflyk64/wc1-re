@@ -3,7 +3,7 @@
 
 #include "../input/joystick_calibration.h"
 #include "../input/pad_bindings.h"
-#include "net/launch.h"
+#include "../net/launch.h"
 
 #include <stddef.h>
 

@@ -69,12 +69,8 @@ add_library(wc1-slint-gui STATIC
     launcher_paths.cpp
     launcher_paths.h
     wc1_logo.h
-    # The Multiplayer tab, from wc1-re-mp.
-    ../../../third_party/wc1-re-mp/launcher/multiplayer.cpp
-    ../../../third_party/wc1-re-mp/launcher/multiplayer.h
 )
-target_include_directories(wc1-slint-gui PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/wc1-re-mp)
+target_include_directories(wc1-slint-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(wc1-slint-gui PRIVATE Slint::Slint nfd::nfd PkgConfig::WC1_SDL2)
 set_target_properties(wc1-slint-gui PROPERTIES
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/../../../translations"
@@ -83,7 +79,32 @@ set_target_properties(wc1-slint-gui PROPERTIES
 # Embed images such as the controls window's SC Controller artwork; Slint's
 # C++ default would load them from the source tree at run time.
 set_property(TARGET wc1-slint-gui PROPERTY SLINT_EMBED_RESOURCES embed-files)
-slint_target_sources(wc1-slint-gui launcher.slint)
+
+# The Multiplayer tab, from wc1-re-mp, comes with the game's co-op (the
+# Makefile's MODERN_NET=1). Slint cannot leave a tab out, so without it the
+# launcher compiles a copy of launcher.slint without the lines that end in
+# "// multiplayer", whose imports name the files here.
+option(WC1_MULTIPLAYER "The Multiplayer tab, from wc1-re-mp" OFF)
+if(WC1_MULTIPLAYER)
+    set(WC1_MP ${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/wc1-re-mp)
+    target_sources(wc1-slint-gui PRIVATE
+        ${WC1_MP}/launcher/multiplayer.cpp
+        ${WC1_MP}/launcher/multiplayer.h
+    )
+    target_include_directories(wc1-slint-gui PRIVATE ${WC1_MP})
+    target_compile_definitions(wc1-slint-gui PRIVATE WC1_MULTIPLAYER=1)
+    slint_target_sources(wc1-slint-gui launcher.slint)
+else()
+    file(READ launcher.slint WC1_LAUNCHER_SLINT)
+    string(REGEX REPLACE "[^\n]*// multiplayer\r?\n" ""
+        WC1_LAUNCHER_SLINT "${WC1_LAUNCHER_SLINT}")
+    string(REGEX REPLACE "from \"([a-z_]+\\.slint)\"" "from \"${CMAKE_CURRENT_SOURCE_DIR}/\\1\""
+        WC1_LAUNCHER_SLINT "${WC1_LAUNCHER_SLINT}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS launcher.slint)
+    file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/alone/launcher.slint
+        CONTENT "${WC1_LAUNCHER_SLINT}")
+    slint_target_sources(wc1-slint-gui ${CMAKE_CURRENT_BINARY_DIR}/alone/launcher.slint)
+endif()
 
 if(UNIX AND NOT APPLE)
     # Slint's static Rust library uses Fontconfig to find system fonts.

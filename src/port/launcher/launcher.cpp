@@ -5,7 +5,9 @@
 #include "launcher_paths.h"
 #include "wc1_logo.h"
 #include "../input/pad_bindings.h"
+#ifdef WC1_MULTIPLAYER
 #include "launcher/multiplayer.h"
+#endif
 
 #include <SDL.h>
 #include <nfd.h>
@@ -31,6 +33,37 @@ namespace {
 namespace fs = std::filesystem;
 
 using namespace wc1_launcher;
+
+#ifndef WC1_MULTIPLAYER
+// Without co-op the launcher has no Multiplayer tab, and every launch flies
+// alone.
+class LauncherMultiplayer {
+public:
+    explicit LauncherMultiplayer(const slint::ComponentHandle<LauncherWindow> &)
+    {
+    }
+    void load(const SdlLauncherOptions &) const
+    {
+    }
+    void save(SdlLauncherOptions &) const
+    {
+    }
+    bool ready() const
+    {
+        return true;
+    }
+    bool joining() const
+    {
+        return false;
+    }
+    void start(int &, int &)
+    {
+    }
+    void close(bool)
+    {
+    }
+};
+#endif
 
 void refresh_installations(LauncherWindow &window,
                             const std::vector<GameInstallation> &installations)

@@ -163,7 +163,8 @@ ejecting, or dying; quit from the barracks menu.
 
 ## Co-op over the network
 
-The port flies co-op missions with the Wing Commander multiplayer of
+A port built with `MODERN_NET=1`, as the releases are, flies co-op missions
+with the Wing Commander multiplayer of
 [dosbox3d](https://github.com/fireflyk64/dosbox3d), native or
 [in the browser](https://fireflyk64.github.io/dosbox/): it speaks the same
 messages, so any mix of them can share a game. The host's game runs the
@@ -201,14 +202,18 @@ make -j modern-gui
 
 This needs Python 3.10+, a C/C++ compiler, the SDL2 and LZO2 development
 packages, CMake, Rust, and a C++20 compiler; the game is written to
-`out-modern/`. `make -j` rebuilds the original `WC1.EXE`. Co-op comes from
-[wc1-re-mp](https://github.com/fireflyk64/wc1-re-mp) (BSD 2-Clause), the
-submodule `third_party/wc1-re-mp`. Its rooms are C and C++ throughout
-(lobbylink's C++ client on libdatachannel and Mbed TLS), and CMake builds
-them; without CMake (or with `MODERN_LOBBY=0`) `make modern` leaves them out.
-`make check-net` tests the network messages and the public lobby's chat
-rules, and `third_party/wc1-re-mp/tests/crossplay.sh` flies the port with the
-browser version in a room on the live lobby server.
+`out-modern/`. `make -j` rebuilds the original `WC1.EXE`.
+
+Co-op comes from [wc1-re-mp](https://github.com/fireflyk64/wc1-re-mp)
+(BSD 2-Clause), the submodule `third_party/wc1-re-mp`, with `MODERN_NET=1`
+(`make -j modern-gui MODERN_NET=1`), as the releases are built. Without it
+the port flies alone and needs neither the submodule nor the network
+libraries. Its rooms are C and C++ throughout (lobbylink's C++ client on
+libdatachannel and Mbed TLS), and CMake builds them; without CMake (or with
+`MODERN_LOBBY=0`) the port has TCP games only. `make check-net` tests the
+network messages and the public lobby's chat rules, and
+`third_party/wc1-re-mp/tests/crossplay.sh` flies the port with the browser
+version in a room on the live lobby server.
 
 On Debian and Ubuntu, the packages are:
 
