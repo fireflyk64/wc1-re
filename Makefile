@@ -15,6 +15,7 @@
 #   make run-modern     run the SDL2 port in MODERN_RUN_DIR (data/full)
 #   make site           build the source browser, out/site/html
 #   make check-fuzz     build and run the flight fuzzer
+#   make check-net      check the network codec against libprotobuf's bytes
 
 UNAME_S := $(shell uname -s)
 UNAME_M := $(shell uname -m)
@@ -710,11 +711,23 @@ MODERN_IX_OBJS = \
 MODERN_BASE_HOST_OBJS = $(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_BASE_HOST_SRCS))
 MODERN_YMFM_OBJS = $(patsubst %.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_YMFM_SRCS))
 MODERN_MUNT_OBJS = $(patsubst %.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_MUNT_SRCS))
+# Co-op with dosbox3d's WC1 multiplayer comes from wc1-re-mp, a submodule.
+WC1_MP = third_party/wc1-re-mp
+ifneq (,$(wildcard $(WC1_MP)/port.mk))
+include $(WC1_MP)/port.mk
+else
+modern-check-deps: modern-check-mp
+.PHONY: modern-check-mp
+modern-check-mp:
+	@echo "$(WC1_MP) is empty; run 'git submodule update --init --recursive'." >&2
+	@exit 1
+endif
 MODERN_GAME_HOST_OBJS = \
 	$(MODERN_OUT_DIR)/obj/towns_font.o \
 	$(MODERN_OUT_DIR)/obj/hires_cockpit_font.o \
 	$(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_SRCS)) \
 	$(patsubst src/%.cpp,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_GAME_HOST_CXX_SRCS)) \
+	$(MODERN_NET_OBJS) $(MODERN_NANOPB_OBJS) \
 	$(MODERN_YMFM_OBJS) $(MODERN_MUNT_OBJS)
 MODERN_LAUNCHER_OBJ = $(patsubst src/%.c,$(MODERN_OUT_DIR)/obj/%.o,$(MODERN_LAUNCHER_SRC))
 MODERN_STATIC_GUI_LAUNCHER_OBJ = $(MODERN_OUT_DIR)/obj/port/platform/launcher_gui.o
@@ -818,6 +831,7 @@ $(MODERN_GUI_TARGET): $(MODERN_GUI_GAME_OBJS) $(MODERN_GUI_SRCS) Makefile | $(SW
 		-DCMAKE_CXX_COMPILER="$(MODERN_CXX)" \
 		-DCMAKE_BUILD_TYPE=$(MODERN_GUI_BUILD_TYPE) \
 		-DWC1_GAME_OBJECTS="$(subst $(MODERN_SPACE),;,$(MODERN_GUI_CMAKE_OBJECTS))" \
+		-DWC1_GAME_LIBRARIES="$(MODERN_GUI_NET_LIBS)" \
 		-DWC1_GAME_SANITIZERS=$(if $(MODERN_SANITIZER_FLAGS),ON,OFF) \
 		-DWC1_GUI_OUTPUT_DIRECTORY="$(abspath $(MODERN_OUT_DIR))" \
 		$$(cat $(MODERN_GUI_BUILD_DIR)/moved-cmake-args 2>/dev/null) \
@@ -930,7 +944,7 @@ $(MODERN_TARGET): \
 	@mkdir -p $(dir $@)
 	$(MODERN_CXX) $(MODERN_CXXFLAGS) $(MODERN_SANITIZER_FLAGS) \
 		$^ $(MODERN_SDL_LIBS) $(MODERN_LZO_LIBS) \
-		$(MODERN_PLATFORM_LIBS) \
+		$(MODERN_NET_LIBS) $(MODERN_PLATFORM_LIBS) \
 		$(MODERN_DEAD_STRIP_FLAGS) -o $@
 
 run-modern: modern

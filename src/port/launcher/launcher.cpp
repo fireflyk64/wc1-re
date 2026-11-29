@@ -5,6 +5,7 @@
 #include "launcher_paths.h"
 #include "wc1_logo.h"
 #include "../input/pad_bindings.h"
+#include "launcher/multiplayer.h"
 
 #include <SDL.h>
 #include <nfd.h>
@@ -1174,6 +1175,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         stop_calibration();
         pad.hide();
     };
+    LauncherMultiplayer multiplayer(window);
     accepted = false;
     pickerInitialized = false;
     window->set_title_artwork(slint::Image::load_from_data(
@@ -1211,6 +1213,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             slint::SharedString(flight_fps_text(options->flightFpsHalves)));
     }
     show_audio_devices(*window);
+    multiplayer.load(*options);
     std::string mt32Roms(options->mt32Roms);
     const std::string mt32Model(options->mt32Model);
     refresh_mt32_roms(*window, mt32Roms, mt32Model);
@@ -1249,8 +1252,8 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         stop_joysticks();
         return slint::CloseRequestResponse::HideWindow;
     });
-    const auto launch = [&window, &accepted, &installations, &controlsReady, options, stop_joysticks](
-                            int campaign, bool transfer, bool credits) {
+    const auto launch = [&window, &accepted, &installations, &controlsReady, &multiplayer, options,
+                         stop_joysticks](int campaign, bool transfer, bool credits) {
         refresh_window(*window, installations);
         if (!window->get_path_valid() || campaign < SDL_LAUNCHER_CAMPAIGN_WC1 ||
             campaign > SDL_LAUNCHER_CAMPAIGN_SM15 || (transfer && !campaign) ||
@@ -1258,6 +1261,14 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             (campaign == SDL_LAUNCHER_CAMPAIGN_SM2 && !window->get_sm2_data()) ||
             (campaign == SDL_LAUNCHER_CAMPAIGN_SM15 && !window->get_sm15_data()) ||
             (credits && !window->get_swc_credits()))
+            return;
+        // A room or a host to join needs its code or address.
+        if (!multiplayer.ready()) {
+            window->set_settings_tab(4);
+            return;
+        }
+        // The game flies in the room joined here, once the lobby answers.
+        if (multiplayer.joining())
             return;
         std::error_code error;
         const std::string directory(window->get_game_directory());
@@ -1289,6 +1300,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
             else
                 std::fprintf(stderr, "Too many changed keys to keep.\n");
         }
+        multiplayer.start(options->netSeries, options->netMission);
         accepted = true;
         /* Hide while the event loop still runs: on Linux the request takes
            effect only when the loop processes it, so hiding after the loop
@@ -1338,6 +1350,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
         stop_calibration();
     });
     slint::run_event_loop();
+    multiplayer.close(accepted);
     if (pickerInitialized)
         NFD_Quit();
     stop_joysticks();
@@ -1379,6 +1392,7 @@ int SdlRunLauncherGui(SdlLauncherOptions *options)
                                           static_cast<int>(SDL_LAUNCHER_FLIGHT_FPS_MAXIMUM));
     if (mt32Roms.size() < sizeof(options->mt32Roms))
         std::memcpy(options->mt32Roms, mt32Roms.c_str(), mt32Roms.size() + 1);
+    multiplayer.save(*options);
     options->swcDemo = window->get_swc_demo();
     if (!configPath.empty() && !save_launcher_config(configPath, *options))
         std::fprintf(stderr, "Cannot save launcher settings: %s\n",

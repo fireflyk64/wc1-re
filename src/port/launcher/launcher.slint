@@ -12,6 +12,8 @@ import {
 import { ControlsView, InputBinding, InputRow, PadControl, PadDevice } from "controls.slint";
 import { CalibrationView, CalibrationStep, CalibrationMessage, StickView, DeadZoneText } from "calibration.slint";
 export { DeadZoneText, PadControl, CalibrationStep, CalibrationMessage, StickView }
+import { Multiplayer, MultiplayerTab, RoomSeat, HallNotice } from "../../../third_party/wc1-re-mp/launcher/multiplayer.slint";
+export { Multiplayer, RoomSeat, HallNotice }
 
 export enum LauncherMessage {
     choose-directory, path-too-long, not-directory, missing-swc-file,
@@ -36,7 +38,7 @@ export component LauncherWindow inherits Window {
     // 0 the tabs, 2 the joystick calibration.
     in-out property <int> page: 0;
     // The tab shown: 0 the installation, 1 the options, 2 the joystick, 3 the
-    // keyboard and mouse.
+    // keyboard and mouse, 4 multiplayer.
     in-out property <int> settings-tab: 0;
 
     in property <image> title-artwork;
@@ -749,6 +751,12 @@ export component LauncherWindow inherits Window {
                         }
                     }
                 }
+
+                Tab {
+                    title: @tr("Multiplayer");
+
+                    MultiplayerTab { }
+                }
             }
 
             // Every tab shares these: the pilot transfers, then the game's
@@ -779,7 +787,7 @@ export component LauncherWindow inherits Window {
 
                 Button {
                     text: root.swc-demo ? @tr("Start SWC") : @tr("Start WC1");
-                    enabled: root.path-valid;
+                    enabled: root.path-valid && !Multiplayer.room-joining;
                     primary: true;
                     clicked => {
                         root.launch-requested(0, false);

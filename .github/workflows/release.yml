@@ -93,6 +93,8 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: Check out the port's co-op (wc1-re-mp)
+        run: git submodule update --init --recursive --depth 1 third_party/wc1-re-mp
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
         run: |

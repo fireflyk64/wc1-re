@@ -23,6 +23,8 @@ set(NFD_BUILD_SDL2_TESTS OFF CACHE BOOL "" FORCE)
 set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
 set(WC1_GAME_OBJECTS "" CACHE STRING
     "Semicolon-separated game object files for the integrated launcher")
+set(WC1_GAME_LIBRARIES "" CACHE STRING
+    "Semicolon-separated libraries the game objects need (the network's rooms)")
 option(WC1_GAME_SANITIZERS
     "Link the integrated executable with the development sanitizers" OFF)
 if(UNIX AND NOT APPLE)
@@ -67,7 +69,12 @@ add_library(wc1-slint-gui STATIC
     launcher_paths.cpp
     launcher_paths.h
     wc1_logo.h
+    # The Multiplayer tab, from wc1-re-mp.
+    ../../../third_party/wc1-re-mp/launcher/multiplayer.cpp
+    ../../../third_party/wc1-re-mp/launcher/multiplayer.h
 )
+target_include_directories(wc1-slint-gui PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/wc1-re-mp)
 target_link_libraries(wc1-slint-gui PRIVATE Slint::Slint nfd::nfd PkgConfig::WC1_SDL2)
 set_target_properties(wc1-slint-gui PROPERTIES
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/../../../translations"
@@ -186,6 +193,7 @@ if(WC1_GAME_OBJECTS)
     add_executable(wc1-modern-gui ${WC1_GAME_OBJECTS})
     set_target_properties(wc1-modern-gui PROPERTIES LINKER_LANGUAGE CXX)
     target_link_libraries(wc1-modern-gui PRIVATE
+        ${WC1_GAME_LIBRARIES}
         wc1-slint-gui
         PkgConfig::WC1_SDL2
         PkgConfig::WC1_LZO2

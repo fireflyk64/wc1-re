@@ -2,6 +2,7 @@
 
 #include "graphics/video_internal.h"
 #include "launcher/launcher_api.h"
+#include "net/launch.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -59,6 +60,7 @@ static int SdlParsePortArguments(int *argumentCount, char **arguments,
     char *argument;
     int argumentIndex;
     int outputArgumentIndex;
+    int netArgument;
 
     outputArgumentIndex = 1;
     memset(options, 0, sizeof(*options));
@@ -130,6 +132,9 @@ static int SdlParsePortArguments(int *argumentCount, char **arguments,
         } else if (strcmp(argument, "--cheats") == 0) {
             options->cheatMode = 1;
             options->explicitOptions |= SDL_LAUNCHER_EXPLICIT_CHEATS;
+        } else if ((netArgument = SdlNetLauncherArgument(argument, options)) != 0) {
+            if (netArgument < 0)
+                return 0;
         } else if (strcmp(argument, "--joystick-debug") == 0) {
             SdlEnableJoystickDebug();
         } else if (strcmp(argument, "--joystick-rumble") == 0) {
@@ -391,7 +396,7 @@ static int SdlApplyLauncherOptions(const SdlLauncherOptions *options)
         bPlayerVulnerable = 0;
         bPlayerCollisionResponse = 0;
     }
-    return 1;
+    return SdlNetApplyLauncherOptions(options);
 }
 
 /* SdlCalculateOutputViewport presents a 4:3 picture, so the window opens at
